@@ -75,7 +75,7 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎
+- どこまで進んだか：実装
 - やったこと：
   Terraformを使ってチャットアプリをAWSにデプロイし、ログイン、回答生成、認証、ログを確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算）：
@@ -123,9 +123,34 @@
 <!-- 実装まで進んだら書きます。 -->
 
 - 変更したところと理由：
+  simplechat/lambda/index.py の maxTokens を512から32に変更した。
+  出力トークン数の制限が回答にどう影響するかを確認するためである。
 - plan の差分（最後の行と、変わるリソース）：
+
+```text
+  # aws_lambda_function.chat will be updated in-place
+      ~ source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM=" -> "1DeA0l9SG1QesfFDe+1QFTKA3COBkH3v+eoZsGI4IpQ="
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
 - 変更の前後の結果（同じ質問での違い）：
+  質問：Terraformとは何ですか？50字程度で説明してください。
+
+  | 項目 | 変更前 | 変更後 | 復元後 |
+  |---|---:|---:|---:|
+  | maxTokens | 512 | 32 | 512 |
+  | 入力トークン | 13 | 83 | 133 |
+  | 出力トークン | 53 | 32 | 56 |
+  | Lambda実行時間(ms) | 2850.43 | 2414.70 | 2806.36 |
+  | stopReason | end_turn | max_tokens | end_turn |
+
+  32トークンに変更すると回答が文章の途中で終了した。
+  ログからも出力上限に達したことを確認できた。
+  入力トークン数も異なるため、実行時間だけでの性能比較は行わない。
 - 戻し方と、戻した結果：
+  git restoreでindex.pyを元に戻し、planとapplyを実行した。
+  Plan: 0 to add, 1 to change, 0 to destroy.
+  復元後は56トークンの回答が返り、stopReasonもend_turnに戻った。
 
 ### 発展1 の記録
 
